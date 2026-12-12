@@ -1,47 +1,14 @@
-# ESPEJO ESTANDAR - PowerShell (corregido)
-# GitLab -> GitHub: empuja ramas y etiquetas.
-param(
-    [string]$GithubRepo = $env:GITHUB_REPO
-)
-
+# Espejo estandar github (PowerShell): delega en scripts/mirror.sh mediante Git Bash/WSL si estan disponibles.
 $ErrorActionPreference = "Stop"
-# Disponible en PowerShell 7.3+; inofensivo en Windows PowerShell 5.1.
-$PSNativeCommandUseErrorActionPreference = $true
-
-function Assert-LastExit {
-    param([string]$Message)
-    if ($LASTEXITCODE -ne 0) { throw "$Message (codigo $LASTEXITCODE)" }
+$Root = Split-Path -Parent $PSScriptRoot
+$Script = Join-Path $Root "scripts\mirror.sh"
+if (Get-Command bash -ErrorAction SilentlyContinue) {
+    & bash $Script --to github @args
+    exit $LASTEXITCODE
 }
-
-if (-not $env:GH_TOKEN) { throw "Define GH_TOKEN (secreto/variable local)" }
-if (-not $GithubRepo) { $GithubRepo = "BENDER35/waydroid_script_2026.git" }
-
-$url = "https://x-access-token:$($env:GH_TOKEN)@github.com/$GithubRepo"
-$remote = "github-mirror"
-
-git remote remove $remote 2>$null
-git remote add $remote $url
-Assert-LastExit "git remote add"
-
-if ((git rev-parse --is-shallow-repository) -eq "true") {
-    git fetch --unshallow --tags origin
-    Assert-LastExit "git fetch --unshallow"
+if (Get-Command wsl -ErrorAction SilentlyContinue) {
+    $WinBash = $Script -replace '\\','/'
+    & wsl bash $WinBash --to github @args
+    exit $LASTEXITCODE
 }
-git fetch --force --prune --tags origin
-Assert-LastExit "git fetch origin"
-
-$refs = git for-each-ref --format="%(refname)" refs/remotes/origin/
-Assert-LastExit "git for-each-ref"
-$specs = @()
-foreach ($ref in $refs) {
-    $branch = $ref -replace '^refs/remotes/origin/', ''
-    if ($branch -eq 'HEAD') { continue }
-    $specs += "${ref}:refs/heads/${branch}"
-}
-if ($specs.Count -eq 0) { throw "No se encontraron ramas en origin" }
-$specs += 'refs/tags/*:refs/tags/*'
-
-git -c credential.helper= push --force --prune $remote @specs
-Assert-LastExit "git push"
-
-Write-Host "[ok] espejo GitLab -> GitHub actualizado"
+throw "No se encontro bash. Instala Git for Windows (Git Bash) o WSL, o ejecuta: bash scripts/mirror.sh --to github"

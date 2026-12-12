@@ -1,0 +1,62 @@
+name: Espejo GitLab -> GitHub (pull)
+
+# Respaldo programado del push mirror nativo de GitLab (Settings >
+# Repository > Mirroring). Solo avanza ramas (fast-forward) y crea las que
+# falten; si una rama divergio, avisa y no la toca. Sin bucles: empuja los
+# mismos SHA que ya existen en GitLab.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-pull-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    name: Traer cambios de GitLab
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sincronizar GitLab -> GitHub
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GL_TOKEN: ${{ secrets.GL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GL_NAME: BENDER_5000/waydroid_script_2026
+        run: |
+          set -euo pipefail
+          TOKEN="${GITLAB_TOKEN:-${GITLAB_MIRROR_TOKEN:-${GL_TOKEN:-}}}"
+          if [[ -z "$TOKEN" ]]; then
+            echo "::warning::Falta GITLAB_TOKEN/GITLAB_MIRROR_TOKEN en Secrets: espejo omitido"
+            exit 0
+          fi
+          git config user.name "mirror-bot"
+          git config user.email "mirror@github.invalid"
+          git remote add gitlab "https://oauth2:${TOKEN}@gitlab.com/${GL_NAME}.git"
+          git fetch --prune --tags gitlab '+refs/heads/*:refs/remotes/gitlab/*'
+          while IFS= read -r ref; do
+            branch="${ref#refs/remotes/gitlab/}"
+            [[ "$branch" == "HEAD" ]] && continue
+            if git show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
+              if git merge-base --is-ancestor "origin/${branch}" "gitlab/${branch}"; then
+                if [[ "$(git rev-parse "origin/${branch}")" != "$(git rev-parse "gitlab/${branch}")" ]]; then
+                  printf '[push] %s\n' "$branch"
+                  git push origin "refs/remotes/gitlab/${branch}:refs/heads/${branch}"
+                fi
+              else
+                printf '[skip] %s divergio; resolucion manual\n' "$branch"
+              fi
+            else
+              printf '[new] %s\n' "$branch"
+              git push origin "refs/remotes/gitlab/${branch}:refs/heads/${branch}"
+            fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/gitlab/)
+          git push --tags origin || true
