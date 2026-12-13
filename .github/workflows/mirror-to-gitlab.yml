@@ -25,12 +25,13 @@ jobs:
           fetch-depth: 0
       - name: Empujar ramas y etiquetas a GitLab
         env:
+          GITLAB_SSH_KEY_B64: ${{ secrets.GITLAB_SSH_KEY_B64 }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
           GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
           GL_TOKEN: ${{ secrets.GL_TOKEN }}
         run: |
-          if [ -z "${GITLAB_TOKEN:-}${GITLAB_MIRROR_TOKEN:-}${GL_TOKEN:-}" ]; then
-            echo "::warning::Falta GITLAB_TOKEN/GITLAB_MIRROR_TOKEN en Secrets: espejo omitido (configuralo, ver PLATAFORMAS.md)"
+          if [ -z "${GITLAB_SSH_KEY_B64:-}${GITLAB_TOKEN:-}${GITLAB_MIRROR_TOKEN:-}${GL_TOKEN:-}" ]; then
+            echo "::warning::Falta GITLAB_SSH_KEY_B64/GITLAB_TOKEN en Secrets: espejo omitido (configuralo, ver PLATAFORMAS.md)"
             exit 0
           fi
           bash scripts/mirror.sh --to gitlab

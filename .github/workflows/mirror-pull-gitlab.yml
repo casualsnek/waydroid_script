@@ -26,6 +26,7 @@ jobs:
           fetch-depth: 0
       - name: Sincronizar GitLab -> GitHub
         env:
+          GITLAB_SSH_KEY_B64: ${{ secrets.GITLAB_SSH_KEY_B64 }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
           GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
           GL_TOKEN: ${{ secrets.GL_TOKEN }}
@@ -33,14 +34,22 @@ jobs:
           GL_NAME: BENDER_5000/waydroid_script_2026
         run: |
           set -euo pipefail
-          TOKEN="${GITLAB_TOKEN:-${GITLAB_MIRROR_TOKEN:-${GL_TOKEN:-}}}"
-          if [[ -z "$TOKEN" ]]; then
-            echo "::warning::Falta GITLAB_TOKEN/GITLAB_MIRROR_TOKEN en Secrets: espejo omitido"
-            exit 0
-          fi
           git config user.name "mirror-bot"
           git config user.email "mirror@github.invalid"
-          git remote add gitlab "https://oauth2:${TOKEN}@gitlab.com/${GL_NAME}.git"
+          if [[ -n "${GITLAB_SSH_KEY_B64:-}" ]]; then
+            KEYFILE="$(mktemp)"; chmod 600 "$KEYFILE"; trap 'rm -f "$KEYFILE"' EXIT
+            printf '%s' "$GITLAB_SSH_KEY_B64" | base64 -d > "$KEYFILE" 2>/dev/null || printf '%s' "$GITLAB_SSH_KEY_B64" > "$KEYFILE"
+            chmod 600 "$KEYFILE"
+            export GIT_SSH_COMMAND="ssh -i $KEYFILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+            git remote add gitlab "git@gitlab.com:${GL_NAME}.git"
+          else
+            TOKEN="${GITLAB_TOKEN:-${GITLAB_MIRROR_TOKEN:-${GL_TOKEN:-}}}"
+            if [[ -z "$TOKEN" ]]; then
+              echo "::warning::Falta GITLAB_SSH_KEY_B64/GITLAB_TOKEN en Secrets: espejo omitido"
+              exit 0
+            fi
+            git remote add gitlab "https://oauth2:${TOKEN}@gitlab.com/${GL_NAME}.git"
+          fi
           git fetch --prune --tags gitlab '+refs/heads/*:refs/remotes/gitlab/*'
           while IFS= read -r ref; do
             branch="${ref#refs/remotes/gitlab/}"
