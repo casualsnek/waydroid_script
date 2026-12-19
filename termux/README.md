@@ -1,3 +1,8 @@
-# Termux — Waydroid Extras Script
+# waydroid_script_2026 en Termux
 
-Lanzador Termux/Linux: `bash termux/waydroid-script-2026.sh --install|--list|--run 1`. Detecta programas Python/Shell/Java del repo (ver PLATAFORMAS.md).
+Esta carpeta contiene la versión para **Termux (Android)**.
+
+
+
+Requiere Termux desde F-Droid/Google Play y, si el proyecto lo necesita,
+`pkg install git curl python nodejs-lts openjdk-17`.
