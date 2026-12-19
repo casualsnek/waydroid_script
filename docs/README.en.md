@@ -1,5 +1,7 @@
 # waydroid_script_2026
 
+![Logo](logo.svg)
+
 Project **waydroid_script_2026**, available for Linux, Windows, Android (APK) and Termux.
 
 - Source: https://github.com/BENDER35/waydroid_script_2026
