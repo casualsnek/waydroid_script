@@ -1,0 +1,85 @@
+name: Build Windows / Android / Termux
+
+# Solo manual o por etiqueta, para no gastar minutos de CI en cada push.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+      - '*android*'
+      - '*windows*'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (.ps1/.cmd y .NET si existe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar lanzador PowerShell
+        shell: pwsh
+        run: |
+          $f = "windows/waydroid-script-2026.ps1"
+          if (Test-Path $f) {
+            $null = [System.Management.Automation.PSParser]::Tokenize((Get-Content $f -Raw), [ref]$null)
+            pwsh -File $f --list
+          }
+      - name: Publicar app .NET win-x64 (si existe)
+        shell: pwsh
+        run: |
+          $proj = Get-ChildItem -Recurse -Filter *.csproj | Where-Object { $_.Name -ne 'MirrorNet.csproj' } | Select-Object -First 1
+          if ($proj) {
+            dotnet publish $proj.FullName -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/win-ci
+          } else {
+            New-Item -ItemType Directory -Force dist/win-ci | Out-Null
+            Copy-Item -Recurse windows dist/win-ci/windows -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waydroid-script-2026-windows
+          path: dist/win-ci
+          if-no-files-found: warn
+
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar Android SDK build-tools 35
+        run: |
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
+          cd "$HOME/android-sdk/cmdline-tools"
+          curl -sL -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q tools.zip && mv cmdline-tools latest
+          yes | "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$HOME/android-sdk" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+      - name: Compilar APK
+        env:
+          ANDROID_SDK_ROOT: ${{ github.workspace }}/../android-sdk
+          ANDROID_BUILD_TOOLS: ${{ github.workspace }}/../android-sdk/build-tools/35.0.0
+          ANDROID_PLATFORM: ${{ github.workspace }}/../android-sdk/platforms/android-35/android.jar
+        run: |
+          export ANDROID_SDK_ROOT="$HOME/android-sdk"
+          export ANDROID_BUILD_TOOLS="$HOME/android-sdk/build-tools/35.0.0"
+          export ANDROID_PLATFORM="$HOME/android-sdk/platforms/android-35/android.jar"
+          bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waydroid-script-2026-android-apk
+          path: android/waydroid-script-2026.apk
+          if-no-files-found: warn
+
+  termux:
+    name: Termux (comprobar lanzador)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Listar programas detectables desde Termux
+        run: |
+          bash -n termux/waydroid-script-2026.sh
+          bash termux/waydroid-script-2026.sh --list || echo "Sin ejecutable detectable (ver PLATAFORMAS.md)"

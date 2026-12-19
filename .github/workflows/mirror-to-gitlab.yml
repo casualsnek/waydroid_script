@@ -1,0 +1,37 @@
+name: Mirror GitHub -> GitLab
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-to-gitlab-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: GitHub -> GitLab (sin force)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Empujar ramas y etiquetas a GitLab
+        env:
+          GITLAB_SSH_KEY_B64: ${{ secrets.GITLAB_SSH_KEY_B64 }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GL_TOKEN: ${{ secrets.GL_TOKEN }}
+        run: |
+          if [ -z "${GITLAB_SSH_KEY_B64:-}${GITLAB_TOKEN:-}${GITLAB_MIRROR_TOKEN:-}${GL_TOKEN:-}" ]; then
+            echo "::warning::Falta GITLAB_SSH_KEY_B64/GITLAB_TOKEN en Secrets: espejo omitido (configuralo, ver PLATAFORMAS.md)"
+            exit 0
+          fi
+          bash scripts/mirror.sh --to gitlab

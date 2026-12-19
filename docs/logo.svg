@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo de install-dev-env">
+  <title>install-dev-env</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#1c2b4a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="84" fill="none" stroke="url(#accent)" stroke-width="6" opacity=".55"/>
+
+  <!-- Terminal -->
+  <rect x="96" y="150" width="320" height="212" rx="24" fill="#0f1c3a" stroke="url(#accent)" stroke-width="8"/>
+  <path d="M96 198h320" stroke="url(#accent)" stroke-width="8"/>
+  <circle cx="128" cy="174" r="7" fill="#22d3ee"/>
+  <circle cx="152" cy="174" r="7" fill="#4ade80"/>
+  <circle cx="176" cy="174" r="7" fill="#f59e0b"/>
+  <path d="M134 246l34 26-34 26" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M184 302h76" stroke="#22d3ee" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Platform / language dots around the terminal -->
+  <g fill="none" stroke="#e2e8f0" stroke-width="6">
+    <circle cx="86" cy="118" r="24"/>
+    <circle cx="256" cy="96" r="24"/>
+    <circle cx="426" cy="118" r="24"/>
+    <circle cx="86" cy="404" r="24"/>
+    <circle cx="256" cy="424" r="24"/>
+    <circle cx="426" cy="404" r="24"/>
+  </g>
+  <g fill="#22d3ee" font-family="monospace" font-size="24" font-weight="bold" text-anchor="middle">
+    <text x="86" y="127">J</text>
+    <text x="256" y="105">Py</text>
+    <text x="426" y="127">{ }</text>
+    <text x="86" y="413">&gt;_</text>
+    <text x="256" y="433">AI</text>
+    <text x="426" y="413">D</text>
+  </g>
+
+  <path d="M256 56l18 28h-36z" fill="#4ade80"/>
+  <path d="M256 452l-18-28h36z" fill="#22d3ee"/>
+</svg>

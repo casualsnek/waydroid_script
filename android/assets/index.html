@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waydroid Extras Script</title><style>
+:root{--bg:#0f1720;--card:#18222e;--line:#26374a;--txt:#e8eef5;--mut:#9fb0c3;--acc:#4fb3ff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:18px 16px 6px}h1{margin:0;font-size:21px}header p{margin:6px 0 0;color:var(--mut);font-size:13px}
+main{padding:10px 16px 80px}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
+.card b{display:block;font-size:14px}.kind{color:var(--mut);font-size:12px;margin:2px 0 8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}button,a.btn{padding:9px 11px;border:0;border-radius:9px;background:var(--acc);color:#04121f;font-weight:700;font-size:13px;text-decoration:none}
+button.ghost,a.ghost{background:#213247;color:var(--txt)}footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:#0b1118cc;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><h1>Waydroid Extras Script</h1><p>Programa principal detectado: main.py (Python). En Android se ejecuta en Termux; en Windows usa el lanzador de windows/.</p></header>
+<main><div id="list"></div>
+<p style="color:var(--mut);font-size:13px">La GUI Android abre el programa en <b>Termux</b> (instala Termux desde F-Droid si no lo tienes). También puedes copiar el comando y pegarlo tú en Termux.</p></main>
+<footer>BENDER35/waydroid_script_2026 · Android APK + Termux</footer>
+<script>
+const CMDS=[{name:"Waydroid Extras Script",kind:"Python: main.py",index:0}];
+const list=document.getElementById('list');
+function esc(s){return (s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function draw(){
+  list.innerHTML=CMDS.map(c=>'<div class="card"><b>'+esc(c.name)+'</b><div class="kind">'+esc(c.kind)+'</div>'+
+    '<div class="btns"><button onclick="run('+c.index+')">Ejecutar en Termux</button>'+
+    '<button class="ghost" onclick="copy('+c.index+')">Copiar comando</button>'+
+    '<a class="btn ghost" href="https://github.com/BENDER35/waydroid_script_2026" target="_blank">GitHub</a>'+
+    '<a class="btn ghost" href="https://gitlab.com/BENDER_5000/waydroid_script_2026" target="_blank">GitLab</a></div></div>').join('');
+}
+function base(){return window.AndroidBridge?AndroidBridge.termuxCommand():'bash termux/waydroid-script-2026.sh'}
+function cmd(i){return base()+' --run '+(i+1)}
+function run(i){const c=cmd(i); if(window.AndroidBridge)AndroidBridge.runInTermux(c); else alert(c)}
+function copy(i){const c=cmd(i); if(navigator.clipboard) navigator.clipboard.writeText(c); else prompt('Copia el comando:',c);}
+draw();
+</script></body></html>
