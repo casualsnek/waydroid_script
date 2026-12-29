@@ -65,18 +65,20 @@ def install_app(args):
     app = args.app
     if "gapps" in app:
         install_list.append(Gapps(args.android_version))
-    if "libndk" in app and "houdini" not in app:
+    if "libndk" in app and "libhoudini" in app:
+        Logger.warning("Cannot install both libndk and libhoudini at the same time")
+    elif "libndk" in app:
         arch = helper.host()[0]
         if arch == "x86_64":
             install_list.append(Ndk(args.android_version))
         else:
-            Logger.warn("libndk is not supported on your CPU")
-    if "libhoudini" in app and "ndk" not in app:
+            Logger.warning("libndk is not supported on your CPU")
+    elif "libhoudini" in app:
         arch = helper.host()[0]
         if arch == "x86_64":
             install_list.append(Houdini(args.android_version))
         else:
-            Logger.warn("libhoudini is not supported on your CPU")
+            Logger.warning("libhoudini is not supported on your CPU")
     if "magisk" in app:
         install_list.append(Magisk())
     if "widevine" in app:
@@ -215,14 +217,18 @@ def interact():
     if not android_version:
         exit()
     args.android_version = android_version
+    hack_choices = []
+    if android_version=="11":
+        hack_choices.extend(["nodataperm", "hidestatusbar"])
+
+    action_choices = ["Install", "Remove"]
+    if hack_choices:
+        action_choices.append("Hack")
+    action_choices.append("Get Google Device ID to Get Certified")
+
     action = inquirer.select(
         message="Please select an action",
-        choices=[
-            "Install",
-            "Remove",
-            "Hack",
-            "Get Google Device ID to Get Certified"
-        ],
+        choices=action_choices,
         instruction="([↑↓]: Select Item)",
         default=None,
     ).execute()
@@ -230,9 +236,6 @@ def interact():
         exit()
 
     install_choices = ["gapps", "microg", "libndk", "libhoudini", "magisk", "smartdock", "fdroidpriv", "widevine",]
-    hack_choices = []
-    if android_version=="11":
-        hack_choices.extend(["nodataperm", "hidestatusbar"])
 
     if action == "Install":
         apps = inquirer.checkbox(
