@@ -1,4 +1,5 @@
 import gzip
+import hashlib
 import os
 import shutil
 import re
@@ -10,7 +11,8 @@ from tools import container
 class Magisk(General):
     id = "magisk delta"
     partition = "system"
-    dl_link = "https://github.com/mistrmochov/magiskdeltaorig/raw/main/app-release.apk"
+    dl_link = "https://github.com/AndnixSH/KitsuneMagisk/releases/download/backup/Kitsune.Magisk.release.v27.2-kitsune-4.apk"
+    act_sha256 = "818cfa02783ddae573cc953450fbc39ec3e5164b66e517c657ba11cf90963a89"
     dl_file_name = "magisk.apk"
     extract_to = "/tmp/magisk_unpack"
     magisk_dir = os.path.join(partition, "etc", "init", "magisk")
@@ -53,11 +55,21 @@ on property:init.svc.zygote=stopped
     exec u:r:su:s0 root root -- /dev/magisk_iqeoVo2mDrO/magisk --auto-selinux --zygote-restart
     """
 
+    def download_is_valid(self):
+        if not os.path.isfile(self.download_loc):
+            return False
+        with open(self.download_loc, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest() == self.act_sha256
+
     def download(self):
-        if os.path.isfile(self.download_loc):
-            os.remove(self.download_loc)
-        Logger.info("Downloading latest Magisk-Delta to {} now ...".format(self.download_loc))
+        if self.download_is_valid():
+            Logger.info("Using cached Magisk-Delta from {}".format(self.download_loc))
+            return
+        Logger.info("Downloading Magisk-Delta to {} now ...".format(self.download_loc))
         download_file(self.dl_link, self.download_loc)
+        if not self.download_is_valid():
+            os.remove(self.download_loc)
+            raise ValueError("SHA-256 mismatch for {}".format(self.dl_link))
 
     # require additional setup
     def setup(self):
