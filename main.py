@@ -63,20 +63,24 @@ def umount(partition, copy_dir):
 def install_app(args):
     install_list: List[General] = []
     app = args.app
+    if "libndk" in app and "libhoudini" in app:
+        Logger.error(
+            "libndk and libhoudini conflict with each other, please install only one of them")
+        exit(1)
     if "gapps" in app:
         install_list.append(Gapps(args.android_version))
-    if "libndk" in app and "houdini" not in app:
+    if "libndk" in app:
         arch = helper.host()[0]
         if arch == "x86_64":
             install_list.append(Ndk(args.android_version))
         else:
-            Logger.warn("libndk is not supported on your CPU")
-    if "libhoudini" in app and "ndk" not in app:
+            Logger.warning("libndk is not supported on your CPU")
+    if "libhoudini" in app:
         arch = helper.host()[0]
         if arch == "x86_64":
             install_list.append(Houdini(args.android_version))
         else:
-            Logger.warn("libhoudini is not supported on your CPU")
+            Logger.warning("libhoudini is not supported on your CPU")
     if "magisk" in app:
         install_list.append(Magisk())
     if "widevine" in app:
@@ -124,9 +128,9 @@ def remove_app(args):
     app = args.app
     if "gapps" in app:
         remove_list.append(Gapps(args.android_version))
-    if "libndk" in app and "houdini" not in app:
+    if "libndk" in app:
         remove_list.append(Ndk(args.android_version))
-    if "libhoudini" in app and "ndk" not in app:
+    if "libhoudini" in app:
         remove_list.append(Houdini(args.android_version))
     if "magisk" in app:
         remove_list.append(Magisk())
