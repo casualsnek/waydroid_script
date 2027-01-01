@@ -55,3 +55,10 @@ class Widevine(General):
                            os.path.join(self.copy_dir, self.partition, self.libdir, "libprotobuf-cpp-lite.so"))
             except FileExistsError:
                 pass
+
+    def extra2(self):
+        if self.android_version == "13":
+            symlink_path = os.path.join(
+                self.copy_dir, self.partition, self.libdir, "libprotobuf-cpp-lite.so")
+            if os.path.islink(symlink_path) and os.readlink(symlink_path) == "libprotobuf-cpp-lite-3.9.1.so":
+                os.remove(symlink_path)
